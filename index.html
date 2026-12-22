@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Para ti ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-top: #120926;
+      --bg-mid: #281147;
+      --bg-bot: #0b0618;
+      --paper: #fff8f2;
+      --ink: #2c1829;
+      --rose: #ff7aa2;
+      --rose-dark: #c93b6b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(168, 85, 247, 0.28), transparent 42%),
+        radial-gradient(circle at 85% 28%, rgba(56, 189, 248, 0.2), transparent 40%),
+        radial-gradient(circle at 50% 88%, rgba(244, 114, 182, 0.24), transparent 48%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+      color: #fff;
+      touch-action: none;
+    }
+
+    canvas#space {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Capa de planetas con paralaje */
+    .universe {
+      position: fixed;
+      inset: -6%;
+      width: 112%;
+      height: 112%;
+      z-index: 2;
+      pointer-events: none;
+      transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
+      transition: transform 0.22s ease-out;
+    }
+
+    .planet-orbit {
+      position: absolute;
+      animation: orbitFloat var(--orbit-dur, 14s) ease-in-out infinite;
+    }
+
+    .planet {
+      width: var(--size, 96px);
+      height: var(--size, 96px);
+      border-radius: 50%;
+      position: relative;
+      background: var(--skin);
+      box-shadow:
+        inset -16px -14px 26px rgba(10, 4, 24, 0.65),
+        inset 10px 8px 20px rgba(255, 255, 255, 0.35),
+        0 0 36px var(--glow, rgba(255, 175, 215, 0.4));
+      transform: rotate(var(--tilt, 0deg));
+      overflow: visible;
+    }
+
+    /* Bandas y textura en movimiento */
+    .planet::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: repeating-linear-gradient(
+        -16deg,
+        rgba(255, 255, 255, 0.0) 0px,
+        rgba(255, 255, 255, 0.14) 8px,
+        rgba(0, 0, 0, 0.08) 16px,
+        rgba(255, 255, 255, 0.0) 24px
+      );
+      background-size: 200% 200%;
+      animation: bandsMove var(--spin-dur, 16s) linear infinite;
+      mix-blend-mode: overlay;
+    }
+
+    /* Anillos orbitales */
+    .ring {
+      position: absolute;
+      width: 196%;
+      height: 46%;
+      left: -48%;
+      top: 27%;
+      border-radius: 50%;
+      border: 7px solid rgba(255, 232, 205, 0.72);
+      border-top-color: rgba(255, 255, 255, 0.25);
+      box-shadow:
+        0 0 18px rgba(255, 220, 195, 0.35),
+        inset 0 0 10px rgba(255, 255, 255, 0.25);
+      transform: rotate(var(--ring-angle, -24deg));
+      animation: ringPulse 6s ease-in-out infinite alternate;
+    }
+
+    .ring::after {
+      content: "";
+      position: absolute;
+      inset: -11px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 190, 230, 0.35);
+    }
+
+    @keyframes orbitFloat {
+      0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+      33%  { transform: translate3d(var(--dx, 18px), var(--dy, -22px), 0) rotate(2.5deg); }
+      66%  { transform: translate3d(calc(var(--dx, 18px) * -0.7), calc(var(--dy, -22px) * 0.5), 0) rotate(-2deg); }
+      100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    }
+
+    @keyframes bandsMove {
+      0%   { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    @keyframes ringPulse {
+      from { opacity: 0.78; transform: rotate(var(--ring-angle, -24deg)) scale(0.98); }
+      to   { opacity: 1;    transform: rotate(var(--ring-angle, -24deg)) scale(1.03); }
+    }
+
+    /* Corazones flotantes alrededor de la carta */
+    .hearts-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .heart {
+      position: absolute;
+      font-size: var(--h-size, 18px);
+      color: #ff8fb1;
+      opacity: 0.78;
+      filter: drop-shadow(0 0 8px rgba(255, 122, 162, 0.7));
+      animation: heartFloat var(--h-dur, 7s) ease-in-out infinite;
+    }
+
+    @keyframes heartFloat {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(0.92); opacity: 0.55; }
+      50%      { transform: translate3d(var(--hx, 10px), var(--hy, -24px), 0) scale(1.12); opacity: 0.95; }
+    }
+
+    /* Escenario central */
+    .stage {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+
+    /* Botón de sobre si se cierra */
+    .envelope-btn {
+      display: none;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 220, 238, 0.45);
+      backdrop-filter: blur(14px);
+      border-radius: 26px;
+      padding: 26px 32px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(255, 122, 162, 0.35);
+      animation: cardFloat 4.5s ease-in-out infinite;
+    }
+
+    .envelope-btn.show {
+      display: block;
+    }
+
+    /* Cartita abierta por defecto (como en la imagen) */
+    .letter-frame {
+      width: min(92vw, 430px);
+      padding: 12px;
+      border-radius: 30px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.42), rgba(255, 175, 210, 0.18));
+      backdrop-filter: blur(10px);
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.65), 0 0 65px rgba(255, 130, 180, 0.32);
+      transform: translate3d(calc(var(--px, 0px) * -0.35), calc(var(--py, 0px) * -0.35), 0);
+      transition: transform 0.25s ease-out;
+      animation: cardFloat 6s ease-in-out infinite;
+    }
+
+    .letter-frame.hidden {
+      display: none;
+    }
+
+    @keyframes cardFloat {
+      0%, 100% { translate: 0 0; }
+      50%      { translate: 0 -10px; }
+    }
+
+    .letter {
+      background: linear-gradient(180deg, #fffdf9, var(--paper));
+      color: var(--ink);
+      border-radius: 22px;
+      border: 1.5px solid rgba(235, 170, 190, 0.55);
+      padding: 28px 24px 26px;
+      text-align: center;
+      position: relative;
+      box-shadow: inset 0 0 0 6px rgba(255, 240, 245, 0.7);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffe8ef;
+      color: #b8325d;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .letter h1 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: clamp(2.1rem, 7vw, 2.65rem);
+      line-height: 1.05;
+      color: #241322;
+      margin-bottom: 16px;
+    }
+
+    .letter p {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-size: clamp(1.18rem, 4.3vw, 1.36rem);
+      line-height: 1.52;
+      color: #362033;
+      margin-bottom: 14px;
+    }
+
+    .signature {
+      font-weight: 600;
+      color: #9e2a52;
+      margin-top: 6px;
+      margin-bottom: 18px !important;
+    }
+
+    .save-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 26px;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(180deg, #ff9ebb, #e66b96);
+      box-shadow: 0 10px 24px rgba(214, 78, 128, 0.38), inset 0 2px 3px rgba(255, 255, 255, 0.55);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .save-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 14px 30px rgba(214, 78, 128, 0.5);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 20;
+      background: rgba(255, 248, 245, 0.95);
+      color: #8f244b;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 10px 18px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s ease;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="space"></canvas>
+
+  <div class="universe" id="universe">
+    <!-- Planeta dorado con anillos (arriba izquierda) -->
+    <div class="planet-orbit" style="top: 8%; left: 10%; --orbit-dur: 13s; --dx: 22px; --dy: 16px;">
+      <div class="planet" style="--size: 108px; --spin-dur: 15s; --glow: rgba(255, 200, 125, 0.45); --skin: radial-gradient(circle at 30% 28%, #fff1c9, #f4b860 55%, #8c4a27 100%);">
+        <div class="ring" style="--ring-angle: -28deg;"></div>
+      </div>
+    </div>
+
+    <!-- Planeta turquesa con anillo (arriba derecha) -->
+    <div class="planet-orbit" style="top: 17%; right: 7%; --orbit-dur: 16s; --dx: -24px; --dy: 18px;">
+      <div class="planet" style="--size: 92px; --spin-dur: 18s; --glow: rgba(94, 234, 212, 0.45); --skin: radial-gradient(circle at 32% 25%, #ccfbf1, #2dd4bf 55%, #1e3a5f 100%);">
+        <div class="ring" style="--ring-angle: 18deg;"></div>
+      </div>
+    </div>
+
+    <!-- Planeta rosado con anillo (abajo izquierda) -->
+    <div class="planet-orbit" style="bottom: 9%; left: 12%; --orbit-dur: 14s; --dx: 20px; --dy: -20px;">
+      <div class="planet" style="--size: 94px; --spin-dur: 14s; --glow: rgba(251, 113, 133, 0.48); --skin: radial-gradient(circle at 30% 28%, #ffe4e6, #fb7185 58%, #6b1d3d 100%);">
+        <div class="ring" style="--ring-angle: -22deg;"></div>
+      </div>
+    </div>
+
+    <!-- Planeta morado con anillo (abajo derecha) -->
+    <div class="planet-orbit" style="bottom: 6%; right: 11%; --orbit-dur: 17s; --dx: -22px; --dy: -18px;">
+      <div class="planet" style="--size: 112px; --spin-dur: 20s; --glow: rgba(192, 132, 252, 0.48); --skin: radial-gradient(circle at 28% 25%, #f3e8ff, #a855f7 58%, #3b0764 100%);">
+        <div class="ring" style="--ring-angle: -26deg;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hearts-layer" aria-hidden="true">
+    <div class="heart" style="top: 28%; left: 16%; --h-size: 16px; --h-dur: 6s; --hx: 8px; --hy: -18px;">♥</div>
+    <div class="heart" style="top: 36%; right: 14%; --h-size: 20px; --h-dur: 7.5s; --hx: -10px; --hy: -20px;">♥</div>
+    <div class="heart" style="bottom: 29%; left: 14%; --h-size: 18px; --h-dur: 6.8s; --hx: 12px; --hy: -16px;">♥</div>
+    <div class="heart" style="bottom: 24%; right: 16%; --h-size: 22px; --h-dur: 8.2s; --hx: -12px; --hy: -22px;">♥</div>
+  </div>
+
+  <main class="stage">
+    <button class="envelope-btn" id="openBtn">
+      <div style="font-size: 52px; margin-bottom: 8px;">💌</div>
+      <div style="font-weight: 700; font-size: 1.15rem;">Abrir cartita</div>
+      <div style="opacity: 0.85; font-size: 0.9rem; margin-top: 4px;">Toca para verla de nuevo</div>
+    </button>
+
+    <div class="letter-frame" id="letterFrame">
+      <article class="letter">
+        <div class="badge">Para la niña de mis ojos 🌌</div>
+        <h1>Mi amor eterno,</h1>
+        <p>
+          Solo quería recordarte lo musho que te amo. Entre millones de estrellas y
+          planetas girando sin parar, tú eres mi lugar favorito en todo el universo.
+        </p>
+        <p>
+          No importa qué pase, qué día sea o qué tan lejos parezca el camino: siempre
+          estaré para ti, para escucharte, cuidarte, abrazarte y celebrar cada sonrisa tuya.
+        </p>
+        <p class="signature">Con todo mi corazón, hoy y siempre. 💖</p>
+        <button class="save-btn" id="saveBtn">✨ Guardar cartita</button>
+      </article>
+    </div>
+  </main>
+
+  <div class="toast" id="toast">Cartita guardada en tu corazón 💖</div>
+
+  <script>
+    const canvas = document.getElementById("space");
+    const ctx = canvas.getContext("2d");
+    const universe = document.getElementById("universe");
+    const letterFrame = document.getElementById("letterFrame");
+    const openBtn = document.getElementById("openBtn");
+    const saveBtn = document.getElementById("saveBtn");
+    const toast = document.getElementById("toast");
+
+    let stars = [];
+    let shootingStars = [];
+    let targetX = 0, targetY = 0;
+    let currentX = 0, currentY = 0;
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      stars = Array.from({ length: 220 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.8 + 0.4,
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 0.03 + 0.01,
+        depth: Math.random() * 0.9 + 0.2,
+        sparkle: Math.random() > 0.88
+      }));
+    }
+
+    function spawnShootingStar() {
+      shootingStars.push({
+        x: Math.random() * canvas.width * 0.9,
+        y: Math.random() * canvas.height * 0.45,
+        len: Math.random() * 90 + 60,
+        vx: -(Math.random() * 6 + 6),
+        vy: Math.random() * 3.5 + 2.5,
+        life: 1
+      });
+    }
+
+    function drawSparkle(x, y, size, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.strokeStyle = `rgba(255, 250, 255, ${alpha})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-size, 0); ctx.lineTo(size, 0);
+      ctx.moveTo(0, -size); ctx.lineTo(0, size);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      currentX += (targetX - currentX) * 0.07;
+      currentY += (targetY - currentY) * 0.07;
+
+      universe.style.setProperty("--px", `${currentX * 26}px`);
+      universe.style.setProperty("--py", `${currentY * 26}px`);
+      letterFrame.style.setProperty("--px", `${currentX * 22}px`);
+      letterFrame.style.setProperty("--py", `${currentY * 22}px`);
+
+      for (const s of stars) {
+        s.phase += s.speed;
+        const alpha = 0.25 + 0.75 * Math.abs(Math.sin(s.phase));
+        const x = (s.x + currentX * 24 * s.depth + canvas.width) % canvas.width;
+        const y = (s.y + currentY * 24 * s.depth + canvas.height) % canvas.height;
+
+        ctx.beginPath();
+        ctx.arc(x, y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 250, 255, ${alpha})`;
+        ctx.fill();
+
+        if (s.sparkle && alpha > 0.78) {
+          drawSparkle(x, y, s.r * 3.4, alpha * 0.85);
+        }
+      }
+
+      if (Math.random() < 0.012 && shootingStars.length < 3) {
+        spawnShootingStar();
+      }
+
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const st = shootingStars[i];
+        const grad = ctx.createLinearGradient(st.x, st.y, st.x - st.vx * 5, st.y - st.vy * 5);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${st.life})`);
+        grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(st.x, st.y);
+        ctx.lineTo(st.x - st.vx * 5, st.y - st.vy * 5);
+        ctx.stroke();
+
+        st.x += st.vx;
+        st.y += st.vy;
+        st.life -= 0.02;
+        if (st.life <= 0) shootingStars.splice(i, 1);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function setPointer(clientX, clientY) {
+      targetX = (clientX / window.innerWidth - 0.5) * 2;
+      targetY = (clientY / window.innerHeight - 0.5) * 2;
+    }
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("mousemove", (e) => setPointer(e.clientX, e.clientY));
+    window.addEventListener("touchmove", (e) => {
+      if (e.touches[0]) setPointer(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+
+    saveBtn.addEventListener("click", () => {
+      toast.classList.add("show");
+      setTimeout(() => {
+        toast.classList.remove("show");
+        letterFrame.classList.add("hidden");
+        openBtn.classList.add("show");
+      }, 1200);
+    });
+
+    openBtn.addEventListener("click", () => {
+      openBtn.classList.remove("show");
+      letterFrame.classList.remove("hidden");
+    });
+
+    resize();
+    animate();
+  </script>
+</body>
+</html>
